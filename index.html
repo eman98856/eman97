@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>شهادة — حساب دقيق </title>
+
+<!-- libs -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+  :root{
+    --deep:#06384a;
+    --gold1:#c59b3c;
+    --gold2:#ffd76b;
+    --cute-1:#bfe9ff; /* فاتح أزرق */
+    --cute-2:#ffd7ec; /* وردي فاتح */
+    --cute-3:#e9e7ff; /* بنفسجي فاتح */
+    --card:#ffffff;
+    --glass: rgba(255,255,255,0.14);
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family:"Tajawal", "Segoe UI", Arial, sans-serif;
+    background: linear-gradient(180deg, var(--cute-1), #f8fdff 30%, var(--cute-3));
+    min-height:100vh; display:flex; align-items:center; justify-content:center;
+    padding:18px; color:var(--deep);
+  }
+
+  /* cute floating shapes */
+  .bg-shapes{ position:fixed; inset:0; z-index:-1; pointer-events:none; }
+  .bg-shapes .shape{
+    position:absolute; border-radius:50%; opacity:0.18; filter:blur(8px);
+    animation: drift 12s ease-in-out infinite;
+  }
+  .shape.s1{width:300px;height:300px;left:-80px;top:10%;background:linear-gradient(90deg,var(--cute-1),#fff);}
+  .shape.s2{width:220px;height:220px;right:-60px;top:60%;background:linear-gradient(90deg,var(--cute-2),#fff); animation-duration:14s}
+  .shape.s3{width:160px;height:160px;left:10%;bottom:10%;background:linear-gradient(90deg,var(--cute-3),#fff); animation-duration:16s}
+  @keyframes drift{0%{transform:translateY(0)}50%{transform:translateY(-18px)}100%{transform:translateY(0)}}
+
+  .wrap{ width:100%; max-width:1150px; display:grid; grid-template-columns: 1fr 520px; gap:18px; align-items:start; }
+  @media(max-width:980px){ .wrap{grid-template-columns:1fr} .panel{order:2} .preview{order:1} }
+
+  /* Panel (form) */
+  .panel{ background:var(--card); border-radius:var(--radius); padding:20px; box-shadow:0 10px 40px rgba(6,40,60,0.06); border:1px solid rgba(6,40,60,0.04); }
+  .brand{ display:flex; gap:12px; align-items:center; margin-bottom:6px }
+  .brand img{ width:64px;height:64px;border-radius:12px;object-fit:cover;background:#fff;box-shadow:0 8px 20px rgba(6,40,60,0.06) }
+
+  label{ display:block; margin-top:12px; font-weight:800; font-size:13px }
+  input[type="text"], input[type="number"], select{
+    width:100%; padding:10px 12px; margin-top:6px; border-radius:12px; border:1px solid rgba(6,40,60,0.08); font-size:14px;
+  }
+  .row{ display:flex; gap:10px }
+  .row .col{ flex:1 }
+
+  /* input mode toggle (cute pills) */
+  .mode-toggle{ display:flex; gap:8px; margin-top:10px }
+  .mode-pill{ padding:8px 12px; border-radius:999px; cursor:pointer; border:1px solid rgba(6,40,60,0.06); background:transparent; font-weight:800 }
+  .mode-pill.active{ background:linear-gradient(90deg,var(--cute-1),var(--cute-3)); box-shadow:0 6px 18px rgba(11,111,164,0.06) }
+
+  /* buttons */
+  .actions{ display:flex; gap:10px; margin-top:14px; flex-wrap:wrap }
+  .btn{
+    padding:10px 14px; border-radius:12px; cursor:pointer; border:0; font-weight:900; letter-spacing:0.6px;
+    transition:transform .14s ease;
+  }
+  .btn:active{ transform:translateY(1px) }
+  .btn-gold{ background: linear-gradient(180deg,var(--gold2),var(--gold1)); color:#072229; box-shadow:0 8px 22px rgba(197,146,58,0.12) }
+  .btn-cute{ background: linear-gradient(90deg,var(--cute-1),var(--cute-3)); color:var(--deep); border:1px solid rgba(6,40,60,0.06) }
+
+  .small{ font-size:13px; color:#234; margin-top:8px }
+
+  /* preview (certificate area) */
+  .preview{ display:flex; flex-direction:column; gap:12px; align-items:center }
+  .certificate-card{ width:100%; border-radius:14px; padding:18px; background:linear-gradient(180deg, rgba(255,255,255,0.98), rgba(255,255,255,0.96)); position:relative; box-shadow:0 16px 60px rgba(6,40,60,0.08); min-height:420px; }
+
+  /* gold frame (formal) */
+  .gold-frame{ position:absolute; inset:-8px; pointer-events:none; border-radius:18px; padding:8px; }
+  .gold-edge{ position:absolute; inset:0; border-radius:12px; padding:12px; background: linear-gradient(90deg, rgba(255,244,200,0.12), rgba(201,155,60,0.05)); filter:drop-shadow(0 6px 20px rgba(197,146,58,0.12)); animation:goldGlow 4s ease-in-out infinite; }
+  @keyframes goldGlow{0%{transform:translateY(0)}50%{transform:translateY(-2px)}100%{transform:translateY(0)}}
+
+  .cert-inner{ position:relative; background:linear-gradient(180deg,#fff,#fff); border-radius:10px; padding:18px; text-align:center }
+  .cert-top{ display:flex; justify-content:space-between; align-items:center; gap:12px }
+  .logo-out{ width:72px;height:72px;border-radius:10px;object-fit:cover;background:#fff;box-shadow:0 8px 20px rgba(11,111,164,0.06) }
+
+  .cert-seal{ position:absolute; top:10px; left:12px; width:100px; height:100px; opacity:0.08; border-radius:999px; background:radial-gradient(circle,#e6c97d,#d9b24a); display:flex; align-items:center; justify-content:center; font-weight:900; color:#5a3d08; transform:rotate(-12deg) }
+
+  .cert-title{ font-size:16px; font-weight:900; color:var(--deep) }
+  .cert-name{ font-size:26px; font-weight:900; color:#083b52; margin-top:8px }
+  .cert-desc{ font-size:14px; margin-top:8px; color:#235 }
+  .cert-score{ font-size:44px; font-weight:900; color:var(--deep); margin-top:10px }
+
+  .cert-meta{ display:flex; gap:8px; justify-content:center; align-items:center; margin-top:12px; flex-wrap:wrap }
+  .meta-pill{ background:var(--glass); padding:8px 10px; border-radius:10px; font-weight:800 }
+
+  .sign-line{ display:flex; justify-content:space-between; align-items:center; margin-top:18px; gap:8px }
+  .signature img{ width:160px; height:60px; object-fit:contain }
+  .sig-title{ font-weight:900; font-size:13px }
+
+  .qr-box{ width:86px; height:86px; background:white; border-radius:8px; padding:6px; box-shadow:0 8px 20px rgba(0,0,0,0.06) }
+
+  .controls{ display:flex; gap:10px; width:100%; margin-top:8px }
+  .controls button{ flex:1; padding:12px; border-radius:12px; font-weight:900 }
+
+  /* toast */
+  .toast{ position:fixed; left:50%; transform:translateX(-50%); bottom:30px; background:#072a3d; color:white; padding:10px 14px; border-radius:10px; display:none; z-index:90 }
+
+  /* confetti */
+  .confetti-piece{
+    position:fixed; width:10px; height:14px; opacity:0.95; pointer-events:none; transform:translateY(0);
+    animation: confettiFall 1200ms linear forwards;
+  }
+  @keyframes confettiFall{
+    0%{ transform: translateY(-10vh) rotate(0deg); opacity:1 }
+    100%{ transform: translateY(110vh) rotate(720deg); opacity:0.9 }
+  }
+</style>
+</head>
+<body>
+  <div class="bg-shapes" aria-hidden="true">
+    <div class="shape s1"></div>
+    <div class="shape s2"></div>
+    <div class="shape s3"></div>
+  </div>
+
+  <!-- ENTRY modal -->
+  <div id="entryModal" class="modal" style="position:fixed;inset:0;background:rgba(2,20,30,0.6);display:flex;align-items:center;justify-content:center;z-index:99">
+    <div style="background:#fff;padding:18px;border-radius:12px;max-width:520px;width:92%;text-align:center">
+      <h2 style="margin:0 0 6px 0">أهلاً بك في مولد الشهادات — E.BTEC</h2>
+      <p style="margin:0 0 10px">اختر نوع العرض (الجوال/التابلت/الكمبيوتر). يجب الاختيار للمتابعة.</p>
+      <div style="display:flex;gap:8px;justify-content:center;margin-bottom:12px">
+        <div class="mode-pill device-option" data-device="mobile">جوال</div>
+        <div class="mode-pill device-option" data-device="tablet">تابلت</div>
+        <div class="mode-pill device-option" data-device="desktop">كمبيوتر</div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:center">
+        <button id="enterBtn" class="btn btn-gold">ادخل الموقع</button>
+        <button id="cancelBtn" class="btn btn-cute">الغاء</button>
+      </div>
+      <p style="font-size:13px;color:#445;margin-top:10px">إذا لم تختاري، لن يُسمح بالدخول.</p>
+    </div>
+  </div>
+
+  <div class="wrap" role="main">
+    <!-- FORM -->
+    <div class="panel" aria-labelledby="formTitle">
+      <div class="brand">
+        <img src="WhatsApp Image 2025-08-12 at 6.45.29 PM.jpeg" alt="شعار" />
+        <div>
+          <h1 id="formTitle">مولد الشهادات الرسمية — EM.BTEC</h1>
+          <div class="small">ادخل البيانات: الحساب الآن دقيق (درجات أو نسب).</div>
+        </div>
+      </div>
+
+      <label>اسم الطالبة</label>
+      <input id="studentName" type="text" placeholder="مثال: ايمان أحمد" />
+
+      <label style="margin-top:12px">نوع الإدخال</label>
+      <div class="mode-toggle" role="tablist" aria-label="نوع الإدخال">
+        <div id="modeRaw" class="mode-pill active" role="tab">درجات (مقاس)</div>
+        <div id="modePct" class="mode-pill" role="tab">نسب مئوية</div>
+      </div>
+
+      <!-- raw mode inputs -->
+      <div id="rawInputs" style="margin-top:10px">
+        <div class="row">
+          <div class="col">
+            <label>الدرجة (مكون 30%) — الدرجة</label>
+            <input id="score30" type="number" min="0" max="999" placeholder="مثال: 24">
+          </div>
+          <div class="col">
+            <label>الحد الأقصى لهذا المكون (مثال: 30)</label>
+            <input id="max30" type="number" min="1" max="999" value="30">
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col">
+            <label>الدرجة (مكون 70%) — الدرجة</label>
+            <input id="score70" type="number" min="0" max="999" placeholder="مثال: 56">
+          </div>
+          <div class="col">
+            <label>الحد الأقصى لهذا المكون (مثال: 70)</label>
+            <input id="max70" type="number" min="1" max="999" value="70">
+          </div>
+        </div>
+      </div>
+
+      <!-- percent mode inputs (hidden by default) -->
+      <div id="pctInputs" style="display:none; margin-top:10px">
+        <div class="row">
+          <div class="col">
+            <label>النسبة لمكون 30% (0 - 100)</label>
+            <input id="pct30" type="number" min="0" max="100" placeholder="مثال: 80">
+          </div>
+          <div class="col">
+            <label>النسبة لمكون 70% (0 - 100)</label>
+            <input id="pct70" type="number" min="0" max="100" placeholder="مثال: 90">
+          </div>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:12px">
+        <div class="col">
+          <label>الهاتف (يظهر خارج الشهادة)</label>
+          <input id="contactPhone" type="text" placeholder="" value="">
+        </div>
+        <div class="col">
+          <label>الإيميل (يظهر خارج الشهادة)</label>
+          <input id="contactEmail" type="text" placeholder="info@example.com" value="info@example.com">
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="generateBtn" class="btn btn-gold">احسب واصدر الشهادة</button>
+        <button id="previewBtn" class="btn btn-cute">معاينة</button>
+        <button id="resetBtn" class="btn btn-cute">إعادة تعيين</button>
+      </div>
+
+      <div style="display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:12px">
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-gold" onclick="location.href='tel:'"></button>
+        </div>
+
+      </div>
+
+      <div class="small" style="margin-top:10px">ملاحظة: الحسابات الآن تدعم درجتين ونسبتين، وستحصلين على تفصيل الحساب داخل الشهادة.</div>
+    </div>
+
+    <!-- PREVIEW -->
+    <div class="preview" aria-live="polite">
+      <div class="certificate-card" id="certificateCard" role="region" aria-label="معاينة الشهادة">
+        <div class="gold-frame"><div class="gold-edge" aria-hidden="true"></div></div>
+        <div class="cert-inner" id="certInner">
+          <div class="cert-seal" aria-hidden="true"> E.BTECختم</div>
+
+          <div class="cert-top">
+            <div style="text-align:left">
+              <img id="logoOut" src="WhatsApp Image 2025-08-12 at 6.45.29 PM.jpeg" class="logo-out" alt="شعار خارجي">
+              <div style="font-weight:900;color:var(--deep); margin-top:6px">JO.BTEC</div>
+              <div style="font-size:12px;color:#345">منصة الشهادات الرسمية</div>
+            </div>
+
+            <div style="text-align:right">
+              <div style="font-weight:900; color:var(--deep); font-size:13px">شهادة رسمية</div>
+              <div style="font-size:12px;color:#345">رقم الشهادة: <span id="certNumber">—</span></div>
+            </div>
+          </div>
+
+          <div style="margin-top:8px">
+            <img id="logoIn" src="WhatsApp Image 2025-08-12 at 6.45.29 PM.jpeg" alt="شعار داخل الشهادة" style="width:110px;height:110px;object-fit:cover;border-radius:8px;display:block;margin:6px auto;">
+          </div>
+
+          <div class="cert-title">شهادة مشاركة / إنجاز</div>
+          <div class="cert-name" id="certName">— اسم الطالب-</div>
+          <div class="cert-desc">تُمنح هذه الشهادة للطالب المذكورة أعلاه تقديراً لإنجازها.</div>
+
+          <div class="cert-score" id="certScore">—%</div>
+
+          <div class="cert-meta" id="breakdownArea">
+            <div class="meta-pill">احتساب: 30% + 70%</div>
+            <div class="meta-pill">تاريخ الإصدار: <span id="certDate">—</span></div>
+            <div class="meta-pill">الحالة: <span id="certStatus">—</span></div>
+          </div>
+
+          <!-- detailed breakdown -->
+          <div id="detailed" style="margin-top:10px;font-size:13px;color:#234"></div>
+
+          <div class="sign-line">
+            <div class="signature">
+              <img id="signatureImg" src="WhatsApp Image 2025-08-12 at 6.45.29 PM.jpeg" alt="توقيع">
+              <div class="sig-title">  برمجة ايمان ابومحفوظ</div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:14px; display:flex; gap:10px; justify-content:center; align-items:center; flex-wrap:wrap;">
+            <div style="font-weight:900" id="outPhone">0781638279</div>
+            <div style="font-weight:900" id="outEmail">jobtec000@gmail.com</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls" style="margin-top:8px">
+        <button id="downloadPng" class="btn btn-gold">تحميل PNG</button>
+        <button id="downloadPdf" class="btn btn-gold">تحميل PDF</button>
+        <button id="shareWhats" class="btn btn-cute">مشاركة واتساب</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">رسالة</div>
+
+<script>
+  // ENTRY modal logic
+  const entryModal = document.querySelector('#entryModal');
+  const deviceOptions = document.querySelectorAll('.device-option');
+  let selectedDevice = null;
+  deviceOptions.forEach(o=>o.addEventListener('click', ()=>{ deviceOptions.forEach(x=>x.classList.remove('active')); o.classList.add('active'); selectedDevice = o.dataset.device; }));
+  document.getElementById('enterBtn').addEventListener('click', ()=>{
+    if(!selectedDevice){ showToast('يجب اختيار نوع العرض أولاً'); return; }
+    entryModal.style.display='none';
+  });
+  document.getElementById('cancelBtn').addEventListener('click', ()=>{ showToast('تم الإلغاء — لن يمكنك المتابعة'); });
+
+  // elements
+  const modeRaw = document.getElementById('modeRaw');
+  const modePct = document.getElementById('modePct');
+  const rawInputs = document.getElementById('rawInputs');
+  const pctInputs = document.getElementById('pctInputs');
+
+  modeRaw.addEventListener('click', ()=>{ modeRaw.classList.add('active'); modePct.classList.remove('active'); rawInputs.style.display='block'; pctInputs.style.display='none'; });
+  modePct.addEventListener('click', ()=>{ modePct.classList.add('active'); modeRaw.classList.remove('active'); rawInputs.style.display='none'; pctInputs.style.display='block'; });
+
+  const nameIn = document.getElementById('studentName');
+  const score30 = document.getElementById('score30');
+  const max30 = document.getElementById('max30');
+  const score70 = document.getElementById('score70');
+  const max70 = document.getElementById('max70');
+  const pct30 = document.getElementById('pct30');
+  const pct70 = document.getElementById('pct70');
+  const phoneIn = document.getElementById('contactPhone');
+  const emailIn = document.getElementById('contactEmail');
+
+  // preview elements
+  const certName = document.getElementById('certName');
+  const certScore = document.getElementById('certScore');
+  const certDate = document.getElementById('certDate');
+  const certNumber = document.getElementById('certNumber');
+  const outPhone = document.getElementById('outPhone');
+  const outEmail = document.getElementById('outEmail');
+  const detailed = document.getElementById('detailed');
+  const certStatus = document.getElementById('certStatus');
+  const qrImage = document.getElementById('qrImage');
+
+  // helper toast
+  function showToast(msg, t=2800){ const to=document.getElementById('toast'); to.textContent=msg; to.style.display='block'; setTimeout(()=>to.style.display='none',t); }
+
+  // confetti
+  function throwConfetti(){
+    const colors = ['#ffd76b','#ffb6d5','#bfe9ff','#c6e7a8','#e9e7ff'];
+    for(let i=0;i<30;i++){
+      const div = document.createElement('div');
+      div.className = 'confetti-piece';
+      div.style.left = Math.random()*100 + 'vw';
+      div.style.top = (Math.random()*10 - 10) + 'vh';
+      div.style.background = colors[Math.floor(Math.random()*colors.length)];
+      div.style.transform = `rotate(${Math.random()*360}deg)`;
+      div.style.animationDuration = (900 + Math.random()*700)+'ms';
+      document.body.appendChild(div);
+      setTimeout(()=>div.remove(), 1700);
+    }
+  }
+
+  // generate cert number
+  function genCertNumber(){
+    const d = new Date();
+    const rnd = Math.floor(1000 + Math.random()*9000);
+    return `JOB-${d.getFullYear()}${(d.getMonth()+1).toString().padStart(2,'0')}${d.getDate().toString().padStart(2,'0')}-${rnd}`;
+  }
+
+  // update QR
+  function updateQR(){
+    const url = location.href;
+    const qurl = 'https://chart.googleapis.com/chart?cht=qr&chs=200x200&chl=' + encodeURIComponent(url);
+    qrImage.src = qurl;
+  }
+
+  // calculation function (accurate)
+  function computeResult(requireAll=false){
+    const name = nameIn.value.trim();
+    const phone = phoneIn.value.trim() || '—';
+    const email = emailIn.value.trim() || '—';
+    outPhone.textContent = phone;
+    outEmail.textContent = email;
+    certName.textContent = name || '—اسم الطالب—';
+    certDate.textContent = new Date().toLocaleDateString('ar-EG');
+
+    // check mode
+    const mode = modeRaw.classList.contains('active') ? 'raw' : 'pct';
+
+    let comp30_val = null, comp70_val = null;
+    let breakdownText = '';
+
+    if(mode === 'raw'){
+      const s30 = score30.value.trim();
+      const m30 = max30.value.trim();
+      const s70 = score70.value.trim();
+      const m70 = max70.value.trim();
+
+      if(requireAll && (!name || s30==='' || m30==='' || s70==='' || m70==='')){
+        showToast('عبي كل الحقول المطلوبة بالدرجات');
+        return null;
+      }
+
+      // parse numbers carefully
+      const n_s30 = s30 === '' ? 0 : Number(s30);
+      const n_m30 = m30 === '' ? 1 : Number(m30);
+      const n_s70 = s70 === '' ? 0 : Number(s70);
+      const n_m70 = m70 === '' ? 1 : Number(m70);
+
+      // protect division by zero
+      const safe_m30 = n_m30 === 0 ? 1 : n_m30;
+      const safe_m70 = n_m70 === 0 ? 1 : n_m70;
+
+      // contribution to overall 100
+      const contrib30 = (n_s30 / safe_m30) * 30; // because this component weight is 30%
+      const contrib70 = (n_s70 / safe_m70) * 70;
+
+      // clamp each contribution to [0,componentWeight]
+      const c30 = Math.max(0, Math.min(30, contrib30));
+      const c70 = Math.max(0, Math.min(70, contrib70));
+
+      const total = Math.round((c30 + c70) * 100) / 100; // two decimals
+      comp30_val = Math.round(((n_s30 / safe_m30) * 100) * 100) / 100; // percent of that component
+      comp70_val = Math.round(((n_s70 / safe_m70) * 100) * 100) / 100;
+
+      breakdownText += `تفصيل الحساب:\n`;
+      breakdownText += `• (${n_s30} / ${safe_m30}) × 30 = ${round(c30)} نقطة من 30.\n`;
+      breakdownText += `• (${n_s70} / ${safe_m70}) × 70 = ${round(c70)} نقطة من 70.\n`;
+      breakdownText += `→ المجموع = ${round(total)}% من 100.\n`;
+
+      // fill results
+      certScore.textContent = round(total) + '%';
+      detailed.innerText = breakdownText;
+      certStatus.textContent = statusByPercent(total);
+
+      return { total, comp30_percent: comp30_val, comp70_percent: comp70_val };
+
+    } else {
+      // percent mode
+      const p30 = pct30.value.trim();
+      const p70 = pct70.value.trim();
+      if(requireAll && (!name || p30==='' || p70==='')){
+        showToast('عبي كل الحقول المطلوبة بالنسب المئوية');
+        return null;
+      }
+      const n_p30 = p30 === '' ? 0 : Number(p30);
+      const n_p70 = p70 === '' ? 0 : Number(p70);
+      // clamp 0..100
+      const safe_p30 = Math.max(0, Math.min(100, n_p30));
+      const safe_p70 = Math.max(0, Math.min(100, n_p70));
+      // contributions
+      const c30 = (safe_p30 * 0.30);
+      const c70 = (safe_p70 * 0.70);
+      const total = Math.round((c30 + c70) * 100) / 100;
+
+      breakdownText += `تفصيل الحساب:\n`;
+      breakdownText += `• مكون 30%: ${safe_p30}% → مساهمة = ${round(c30)} نقطة.\n`;
+      breakdownText += `• مكون 70%: ${safe_p70}% → مساهمة = ${round(c70)} نقطة.\n`;
+      breakdownText += `→ المجموع = ${round(total)}% من 100.\n`;
+
+      certScore.textContent = round(total) + '%';
+      detailed.innerText = breakdownText;
+      certStatus.textContent = statusByPercent(total);
+      return { total, comp30_percent: safe_p30, comp70_percent: safe_p70 };
+    }
+  }
+
+  // rounding helper with two decimals but remove trailing zeros nicely
+  function round(v){
+    return (Math.round(v*100)/100).toFixed(2).replace(/\.00$/,'').replace(/(\.\d)0$/,'$1');
+  }
+
+  function statusByPercent(p){
+    // example thresholds — قابل للتعديل لاحقاً
+    if(p >= 85) return 'امتياز';
+    if(p >= 75) return 'جيد جداً';
+    if(p >= 60) return 'جيد';
+    return 'غير ناجح';
+  }
+
+  // UI buttons
+  document.getElementById('previewBtn').addEventListener('click', ()=>{
+    const ok = computeResult(false);
+    if(ok) showToast('تم التحديث — هذه معاينة');
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', ()=>{
+    nameIn.value=''; score30.value=''; max30.value='30'; score70.value=''; max70.value='70'; pct30.value=''; pct70.value='';
+    phoneIn.value='0781638279'; emailIn.value='info@example.com';
+    computeResult(false);
+    showToast('تمت إعادة التعيين');
+  });
+
+  document.getElementById('generateBtn').addEventListener('click', ()=>{
+    const res = computeResult(true);
+    if(!res) return;
+    certNumber.textContent = genCertNumber();
+    updateQR();
+    showToast('تم إنشاء الشهادة — يمكنك الآن تنزيلها');
+    throwConfetti();
+    // scroll preview into view on small screens
+    document.getElementById('certificateCard').scrollIntoView({behavior:'smooth', block:'center'});
+  });
+
+  // download PNG
+  document.getElementById('downloadPng').addEventListener('click', ()=>{
+    // require computed
+    const name = nameIn.value.trim();
+    if(!name){ showToast('أضيفي اسم الطالب قبل التنزيل'); return; }
+    html2canvas(document.getElementById('certificateCard'), {scale:2, useCORS:true, backgroundColor:'#ffffff'}).then(canvas=>{
+      const link = document.createElement('a');
+      link.download = (name.replace(/\s+/g,'_') || 'certificate') + '.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }).catch(e=>{ console.error(e); showToast('فشل إنشاء الصورة'); });
+  });
+
+  // download PDF
+  document.getElementById('downloadPdf').addEventListener('click', ()=>{
+    const name = nameIn.value.trim();
+    if(!name){ showToast('أضيفي اسم الطالبة قبل التنزيل'); return; }
+    html2canvas(document.getElementById('certificateCard'), {scale:2, useCORS:true, backgroundColor:'#ffffff'}).then(canvas=>{
+      const imgData = canvas.toDataURL('image/png');
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation:'portrait', unit:'pt', format:'a4' });
+      const pageW = pdf.internal.pageSize.getWidth(), pageH = pdf.internal.pageSize.getHeight();
+      const ratio = canvas.width / canvas.height;
+      let pdfW = pageW - 60, pdfH = pdfW / ratio;
+      if(pdfH > pageH - 60){ pdfH = pageH - 60; pdfW = pdfH * ratio; }
+      const x = (pageW - pdfW) / 2, y = 30;
+      pdf.addImage(imgData, 'PNG', x, y, pdfW, pdfH);
+      pdf.save((name.replace(/\s+/g,'_') || 'certificate') + '.pdf');
+    }).catch(e=>{ console.error(e); showToast('فشل إنشاء PDF'); });
+  });
+
+  // share whatsapp
+  document.getElementById('shareWhats').addEventListener('click', ()=>{
+    if(!nameIn.value.trim()){ showToast('أضيفي اسم الطالبة قبل المشاركة'); return; }
+    const text = encodeURIComponent(`شهادة رسمية — ${nameIn.value.trim()}%0Aتحققي من الشهادة عبر: ${location.href}`);
+    window.open('https://wa.me/?text=' + text, '_blank');
+  });
+
+  // default preview on load
+  computeResult(false);
+
+  // update QR initially
+  updateQR();
+
+</script>
+</body>
+</html>
